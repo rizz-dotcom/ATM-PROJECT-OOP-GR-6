@@ -1,0 +1,193 @@
+#include<iostream>
+#include<ctime>
+using namespace std;
+
+string getCurrentTime()
+{
+    time_t now = time(0);
+    char* dt = ctime(&now);
+    return string(dt);
+}
+
+
+class Transaction
+{
+private:
+    string type;        // Deposit / Withdraw
+    double amount;
+    string dateTime;    // NEW
+
+public:
+    Transaction()
+    {
+        type = "";
+        amount = 0;
+        dateTime = "";
+    }
+
+    Transaction(string t, double a, string dt)
+    {
+        type = t;
+        amount = a;
+        dateTime = dt;
+    }
+
+    void display()
+    {
+        cout << type << " | " << amount << " | " << dateTime << endl;
+    }
+};
+
+class Account
+{
+protected:
+    int accountNumber;
+    int pin;
+    double balance;
+    bool isLocked;
+    int attempts;
+
+
+public:
+    Transaction* history;
+    int transCount;
+    int capacity;
+
+
+    Account(int accNo, int p, double bal) {
+        accountNumber = accNo;
+        pin = p;
+        balance = bal;
+        isLocked = false;
+
+        attempts = 0;
+        transCount = 0;
+        capacity = 5;
+        history = new Transaction[capacity];
+    }
+
+    ~Account() {
+        delete[]history;
+    }
+
+    int get_acc_no() {
+        return accountNumber;
+    }
+    void resize() {
+
+       
+        capacity = capacity * 2;
+        Transaction* newHistory = new Transaction[capacity];
+        for (int i = 0; i <transCount; i++) {
+            newHistory[i] = history[i];
+        }
+
+        delete[]history;
+        history = newHistory;
+    }
+
+    bool getLockedStatus() {
+        return isLocked;
+    }
+    void deposit(double amount) {
+        if (isLocked) {
+            cout << "Account is locked !" << endl;
+            return;
+        }
+        balance = balance + amount;
+        addTransaction("Deposit", amount);
+    }
+    bool withdraw(double amount) {
+
+        if (isLocked) {
+            cout << "Account is locked ! " << endl;
+            return false;
+        }
+        if (balance >= amount)
+        {
+            balance = balance - amount;
+            addTransaction("Withdraw", amount);
+            return true;
+        }
+        cout << "Insufficient balance !" << endl;
+        return false;
+    }
+    double checkBalance() {
+        return balance;
+    }
+    bool verifyPin(int enteredPin) {
+        if (isLocked) {
+            cout << "Account is locked!" << endl;
+            return false;
+        }
+        if (enteredPin == pin) {
+            attempts = 0;
+            return true;
+        }
+        else {
+            attempts++;
+            cout << "Incorrect pin" << endl;
+            if (attempts >= 3) {
+                lockAccount();
+                cout << "Account is locked due to multiple failed attempts " << endl;
+            }
+            return false;
+        }
+       
+    }
+    void changePin(int newPin) {
+
+        if (isLocked) {
+            cout << "Account is locked!" << endl;
+            return;
+        }
+        pin = newPin;
+    }
+    void addTransaction(string type,double amount) {
+
+        if (transCount == capacity) {
+            resize();
+        }
+        history[transCount] = Transaction(type, amount, getCurrentTime());
+        transCount++;
+    }
+    void showTransactionHistory() {
+    
+        if (transCount == 0) {
+            cout << "No transactions yet " << endl;
+            return;
+        }
+        cout << "\n--- Transaction History ---\n";
+        for (int i = 0; i < transCount; i++) {
+             history[i].display();
+        }
+    }
+    
+    void lockAccount() {
+        isLocked = true;
+    }
+
+    bool transfer(Account& destination,double amount) {
+
+        if (isLocked) {
+            cout << "Account is locked ! " << endl;
+            return false;
+        }
+        if (balance >= amount) {
+            balance = balance - amount;
+            addTransaction("Transaction sent", amount);
+            destination.balance = destination.balance + amount;
+            destination.addTransaction("Transaction received", amount);
+            return true;
+        }
+        else {
+            cout << "Insufficient balance!" << endl;
+            return false;
+
+        }
+    }
+
+
+};
+
+
